@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BIMAG Postmaker</title>
-<!-- Lettertypes (gratis, Google Fonts): Fira Sans Condensed (lijkt op Sansa Condensed) + Kalam (handschrift) -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;700&family=Kalam&display=swap" rel="stylesheet">
+<!-- Niet opnemen in zoekmachines: alleen bereikbaar voor wie het linkje heeft -->
+<meta name="robots" content="noindex, nofollow">
+<!-- Lettertypes lokaal (map fonts): Fira Sans Condensed + Kalam. Geen verbinding met Google. -->
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
   :root {
     --oranje: #DC671C;
@@ -85,6 +85,12 @@
   }
   button.tweede { background: #fff; color: var(--groen); border: 2px solid var(--groen); padding: 8px 14px; }
   button:disabled { opacity: .45; cursor: not-allowed; }
+  .sociaal { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sociaal button {
+    flex: 1 1 auto; font: inherit; font-weight: 700; font-size: .95rem; color: #fff; background: var(--kl);
+    border: 0; border-radius: 8px; padding: 10px 12px; cursor: pointer; min-width: 90px;
+  }
+  .sociaal button:hover { filter: brightness(1.1); }
   .layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .layouts label {
     margin: 0; border: 2px solid var(--rand); border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; font-size: .9rem;
@@ -148,19 +154,18 @@
     <div class="stap">5. Opslaan en plaatsen</div>
     <div class="knoppen">
       <button class="hoofd" id="download">⬇ Download afbeelding</button>
-      <button class="tweede" id="deel" hidden>Delen…</button>
     </div>
     <div class="hint">De afbeelding is 1080 × 1350 pixels: precies goed voor Instagram, Facebook en LinkedIn.</div>
 
-    <div class="stap">6. Kies een tekst bij je post</div>
-    <div class="layouts" id="tekstKeuze">
-      <label><input type="radio" name="tekstkeuze" value="0" checked>Tekst 1</label>
-      <label><input type="radio" name="tekstkeuze" value="1">Tekst 2</label>
-      <label><input type="radio" name="tekstkeuze" value="2">Tekst 3</label>
+    <label style="margin-top:14px">Of deel direct op:</label>
+    <div class="sociaal">
+      <button data-net="instagram" style="--kl:#d62976">Instagram</button>
+      <button data-net="facebook" style="--kl:#1877f2">Facebook</button>
+      <button data-net="linkedin" style="--kl:#0a66c2">LinkedIn</button>
+      <button data-net="x" style="--kl:#000">X</button>
+      <button data-net="bluesky" style="--kl:#1185fe">Bluesky</button>
     </div>
-    <label for="posttekst">Je mag de tekst aanpassen</label>
-    <textarea id="posttekst" rows="7"></textarea>
-    <div class="knoppen"><button class="tweede" id="kopieer">Kopieer tekst</button></div>
+    <div class="hint" id="deelUitleg"></div>
   </section>
 
   <section class="paneel voorbeeld">
@@ -178,7 +183,7 @@
 const ONTWERPEN = [
   { id: 'mijn-aantal', naam: 'Mijn aantal', opmaak: 'boven-wit', start: 107.2, gaps: [172.4],
     blokken: [{ veld: 'sub', size: 60, x: 73.9 }, { veld: 'aantal', size: 163.6, x: 70.9 }],
-    sub: 'Het boerenland zit vol nachtvlinders!\nOp mijn bedrijf telde ik er dit jaar', aantal: '122', fotograaf: 'Fruitteler Jolanda Vermeer' },
+    sub: 'Het boerenland zit vol nachtvlinders!\nOp mijn bedrijf telde ik er dit jaar', aantal: '122', fotograaf: 'Akkerbouwer Jolanda Vermeer' },
   { id: 'wapendrager', naam: 'Mooiste vangst', opmaak: 'boven-wit', start: 143.1, gaps: [72.9],
     blokken: [{ veld: 'titel', size: 83.8, x: 70.9 }, { veld: 'sub', size: 60, x: 73.9 }],
     titel: 'Wapendrager', sub: 'Mijn mooiste vangst\ndit jaar', fotograaf: 'Jurriën van Deijk' },
@@ -204,13 +209,6 @@ const ONTWERPEN = [
     titel: 'Ik tel dagvlinders', sub: 'Dit jaar zijn er 7.165 geteld\ndoor 24 boeren en tuinders', fotograaf: 'Adriaan Schep' },
 ];
 
-/* ============ TEKSTEN BIJ DE POST ============
-   Drie keuzeteksten (nog voorbeeldtekst, later vervangen). */
-const POSTTEKSTEN = [
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. 🦋\n\nUt enim ad minim veniam: vlinderstichting.nl/bimag\n\n#BIMAG #lorem #ipsum',
-  'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.\n\nSunt in culpa qui officia: vlinderstichting.nl/bimag\n\n#BIMAG #dolor #sitamet',
-  'Curabitur pretium tincidunt lacus. Nulla gravida orci a odio, et tempus feugiat. Nullam varius, turpis et commodo pharetra, est eros bibendum elit. 🌾\n\nNec luctus magna felis: vlinderstichting.nl/bimag\n\n#BIMAG #consectetur #adipiscing',
-];
 
 const W = 1080, H = 1350, ORANJE = '#DC671C';
 const SANS = '"Fira Sans Condensed", sans-serif';
@@ -446,36 +444,52 @@ function bestandsnaam() {
   const t = ($('titel').value || ontwerp.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return 'bimag-' + (t || 'post') + '.png';
 }
-$('download').addEventListener('click', () => {
+function download(melding) {
   try {
     doek.toBlob(b => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b); a.download = bestandsnaam();
       document.body.appendChild(a); a.click(); a.remove();
-      $('status').textContent = 'Opgeslagen! Je vindt de afbeelding bij je downloads.';
+      $('status').textContent = melding || 'Opgeslagen! Je vindt de afbeelding bij je downloads.';
     }, 'image/png');
   } catch (e) { $('status').textContent = 'Opslaan lukt niet als je dit bestand lokaal opent. Gebruik de online versie.'; }
-});
-if (navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) {
-  $('deel').hidden = false;
-  $('deel').addEventListener('click', () => {
-    doek.toBlob(async b => {
-      try { await navigator.share({ files: [new File([b], bestandsnaam(), { type: 'image/png' })], text: $('posttekst').value }); }
-      catch (e) { /* geannuleerd */ }
-    }, 'image/png');
-  });
 }
-$('kopieer').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('posttekst').value); }
-  catch (e) { $('posttekst').select(); document.execCommand('copy'); }
-  $('kopieer').textContent = 'Gekopieerd ✓';
-  setTimeout(() => $('kopieer').textContent = 'Kopieer tekst', 2000);
-});
+$('download').addEventListener('click', () => download());
 
-/* ---------- keuzetekst bij de post ---------- */
-$('posttekst').value = POSTTEKSTEN[0];
-document.querySelectorAll('input[name=tekstkeuze]').forEach(r => r.addEventListener('change', () => {
-  $('posttekst').value = POSTTEKSTEN[+r.value];
+/* ---------- delen op sociale media ----------
+   Geen enkel platform laat een website zelf een foto plaatsen. Daarom:
+   - telefoon: het deelmenu van de telefoon opent met de afbeelding erin; kies daar de app;
+   - computer: de afbeelding wordt gedownload en de plek om een bericht te maken opent in een nieuw tabblad. */
+const NETWERKEN = {
+  instagram: { naam: 'Instagram', url: 'https://www.instagram.com/' },
+  facebook:  { naam: 'Facebook',  url: 'https://www.facebook.com/' },
+  linkedin:  { naam: 'LinkedIn',  url: 'https://www.linkedin.com/feed/?shareActive=true' },
+  x:         { naam: 'X',         url: 'https://x.com/compose/post' },
+  bluesky:   { naam: 'Bluesky',   url: 'https://bsky.app/intent/compose' },
+};
+const kanDelen = (() => {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })); }
+  catch (e) { return false; }
+})();
+$('deelUitleg').textContent = kanDelen
+  ? 'Je telefoon opent het deelmenu met je afbeelding erin. Kies daar de app.'
+  : 'De afbeelding wordt gedownload en het platform opent in een nieuw tabblad. Voeg daar de gedownloade afbeelding toe aan je bericht.';
+
+document.querySelectorAll('.sociaal button').forEach(knop => knop.addEventListener('click', () => {
+  const net = NETWERKEN[knop.dataset.net];
+  if (kanDelen) {
+    doek.toBlob(async b => {
+      try {
+        await navigator.share({ files: [new File([b], bestandsnaam(), { type: 'image/png' })] });
+        $('status').textContent = 'Gedeeld!';
+      } catch (e) {
+        if (e.name !== 'AbortError') download('Delen lukte niet; de afbeelding is gedownload. Plaats hem zelf via ' + net.naam + '.');
+      }
+    }, 'image/png');
+  } else {
+    window.open(net.url, '_blank', 'noopener');  // eerst openen (anders blokkeert de browser het tabblad)
+    download('Afbeelding gedownload. Voeg hem in het nieuwe tabblad toe aan je bericht op ' + net.naam + '.');
+  }
 }));
 
 /* ---------- toetsenbord open op mobiel: voorbeeld kleiner ---------- */
