@@ -85,12 +85,6 @@
   }
   button.tweede { background: #fff; color: var(--groen); border: 2px solid var(--groen); padding: 8px 14px; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  .sociaal { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sociaal button {
-    flex: 1 1 auto; font: inherit; font-weight: 700; font-size: .95rem; color: #fff; background: var(--kl);
-    border: 0; border-radius: 8px; padding: 10px 12px; cursor: pointer; min-width: 90px;
-  }
-  .sociaal button:hover { filter: brightness(1.1); }
   .layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .layouts label {
     margin: 0; border: 2px solid var(--rand); border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; font-size: .9rem;
@@ -157,15 +151,6 @@
     </div>
     <div class="hint">De afbeelding is 1080 × 1350 pixels: precies goed voor Instagram, Facebook en LinkedIn.</div>
 
-    <label style="margin-top:14px">Of deel direct op:</label>
-    <div class="sociaal">
-      <button data-net="instagram" style="--kl:#d62976">Instagram</button>
-      <button data-net="facebook" style="--kl:#1877f2">Facebook</button>
-      <button data-net="linkedin" style="--kl:#0a66c2">LinkedIn</button>
-      <button data-net="x" style="--kl:#000">X</button>
-      <button data-net="bluesky" style="--kl:#1185fe">Bluesky</button>
-    </div>
-    <div class="hint" id="deelUitleg"></div>
   </section>
 
   <section class="paneel voorbeeld">
@@ -197,7 +182,7 @@ const ONTWERPEN = [
     voet: 'Aanmelden: vlinderstichting.nl/bimag' },
   { id: 'recordaantal', naam: 'Aantal', opmaak: 'boven-wit', start: 158.8, gaps: [87.8],
     blokken: [{ veld: 'titel', size: 88.4, x: 77 }, { veld: 'sub', size: 48.9, x: 73.9 }],
-    titel: 'Recordaantal waarnemingen', sub: '150 boeren en tuinders\nvonden 48.190 vlinders\nin 2026', fotograaf: '' },
+    titel: 'Recordaantal waarnemingen', sub: '150 boeren en tuinders\nvonden 48.239 vlinders\nin 2026', fotograaf: '' },
   { id: 'meetpunten', naam: '3 meetpunten', opmaak: 'boven-wit', start: 143.1, gaps: [83.1],
     blokken: [{ veld: 'titel', size: 83.8, x: 70.9 }, { veld: 'sub', size: 48.9, x: 73.9 }],
     titel: '3 meetpunten per bedrijf', sub: 'Zo meten we het verschil tussen erf,\neen gangbaar beheerd perceel en\neen genomen natuurmaatregel', fotograaf: '' },
@@ -456,41 +441,6 @@ function download(melding) {
 }
 $('download').addEventListener('click', () => download());
 
-/* ---------- delen op sociale media ----------
-   Geen enkel platform laat een website zelf een foto plaatsen. Daarom:
-   - telefoon: het deelmenu van de telefoon opent met de afbeelding erin; kies daar de app;
-   - computer: de afbeelding wordt gedownload en de plek om een bericht te maken opent in een nieuw tabblad. */
-const NETWERKEN = {
-  instagram: { naam: 'Instagram', url: 'https://www.instagram.com/' },
-  facebook:  { naam: 'Facebook',  url: 'https://www.facebook.com/' },
-  linkedin:  { naam: 'LinkedIn',  url: 'https://www.linkedin.com/feed/?shareActive=true' },
-  x:         { naam: 'X',         url: 'https://x.com/compose/post' },
-  bluesky:   { naam: 'Bluesky',   url: 'https://bsky.app/intent/compose' },
-};
-const kanDelen = (() => {
-  try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })); }
-  catch (e) { return false; }
-})();
-$('deelUitleg').textContent = kanDelen
-  ? 'Je telefoon opent het deelmenu met je afbeelding erin. Kies daar de app.'
-  : 'De afbeelding wordt gedownload en het platform opent in een nieuw tabblad. Voeg daar de gedownloade afbeelding toe aan je bericht.';
-
-document.querySelectorAll('.sociaal button').forEach(knop => knop.addEventListener('click', () => {
-  const net = NETWERKEN[knop.dataset.net];
-  if (kanDelen) {
-    doek.toBlob(async b => {
-      try {
-        await navigator.share({ files: [new File([b], bestandsnaam(), { type: 'image/png' })] });
-        $('status').textContent = 'Gedeeld!';
-      } catch (e) {
-        if (e.name !== 'AbortError') download('Delen lukte niet; de afbeelding is gedownload. Plaats hem zelf via ' + net.naam + '.');
-      }
-    }, 'image/png');
-  } else {
-    window.open(net.url, '_blank', 'noopener');  // eerst openen (anders blokkeert de browser het tabblad)
-    download('Afbeelding gedownload. Voeg hem in het nieuwe tabblad toe aan je bericht op ' + net.naam + '.');
-  }
-}));
 
 /* ---------- toetsenbord open op mobiel: voorbeeld kleiner ---------- */
 document.addEventListener('focusin', e => {
